@@ -1,0 +1,42 @@
+<div class="results-container">
+  <h2>Football Results</h2>
+  <div *ngIf="loading">Loading...</div>
+  <div *ngIf="error">{{ error }}</div>
+  <div *ngIf="results && results.matches">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Competition</th>
+          <th>Home Team</th>
+          <th></th>
+          <th></th>
+          <th>Away Team</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let match of results.matches">
+          <td>{{ match.utcDate | date:'short' }}</td>
+          <td>
+            <img *ngIf="match.competition.emblem" [src]="match.competition.emblem" alt="{{match.competition.name}}" width="24" height="24" style="vertical-align:middle; margin-right:4px;">
+            {{ match.competition.name }}
+          </td>
+          <td style="text-align:right">
+            <img *ngIf="match.homeTeam.crest" [src]="match.homeTeam.crest" alt="{{match.homeTeam.name}}" width="24" height="24" style="vertical-align:middle; margin-right:4px;">
+            {{ match.homeTeam.shortName || match.homeTeam.name }}
+          </td>
+          <td style="text-align:center; font-weight:bold;">
+            {{ match.score.fullTime.home !== null ? match.score.fullTime.home : '-' }}
+          </td>
+          <td style="text-align:center; font-weight:bold;">-</td>
+          <td style="text-align:left">
+            {{ match.awayTeam.shortName || match.awayTeam.name }}
+            <img *ngIf="match.awayTeam.crest" [src]="match.awayTeam.crest" alt="{{match.awayTeam.name}}" width="24" height="24" style="vertical-align:middle; margin-left:4px;">
+          </td>
+          <td>{{ match.status }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

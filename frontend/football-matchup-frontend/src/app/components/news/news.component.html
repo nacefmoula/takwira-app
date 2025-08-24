@@ -1,0 +1,21 @@
+
+<div class="news-container">
+  <h2 class="news-title">Football News</h2>
+  <div *ngIf="loading" class="loading">Loading...</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+  <div *ngIf="articles.length" class="news-list">
+    <div class="news-card" *ngFor="let article of articles">
+      <div class="news-image-wrapper" *ngIf="article.imageUrl">
+        <img [src]="article.imageUrl" alt="News image" class="news-image" loading="lazy" />
+      </div>
+      <div class="news-content">
+        <h3 class="news-headline">{{ article.title }}</h3>
+        <p class="news-description" [innerHTML]="article.description || 'No description available.'"></p>
+        <div class="news-footer">
+          <span class="pub-date">{{ article.pubDate | date:'medium' }}</span>
+          <a [href]="article.link" target="_blank" rel="noopener" class="read-more-btn">Read more</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

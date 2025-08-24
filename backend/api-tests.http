@@ -1,0 +1,91 @@
+### Football Matchup API Tests
+### Base URL
+@baseUrl = http://localhost:8081
+@contentType = application/json
+
+### 1. Health Check - Get Available Matches (No Auth Required)
+GET {{baseUrl}}/api/matches/available
+Content-Type: {{contentType}}
+
+###
+
+### 2. User Registration
+POST {{baseUrl}}/api/auth/signup
+Content-Type: {{contentType}}
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "password123",
+  "firstName": "Test",
+  "lastName": "User",
+  "phoneNumber": "1234567890"
+}
+
+###
+
+### 3. User Login (Save the token from response)
+POST {{baseUrl}}/api/auth/signin
+Content-Type: {{contentType}}
+
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+###
+
+### 4. Get All Groups (Public - No Auth Required)
+GET {{baseUrl}}/api/groups/public
+Content-Type: {{contentType}}
+
+###
+
+### 5. Create a Group (Replace YOUR_JWT_TOKEN with actual token from login)
+POST {{baseUrl}}/api/groups/create
+Content-Type: {{contentType}}
+Authorization: Bearer YOUR_JWT_TOKEN
+
+{
+  "name": "Weekend Warriors",
+  "description": "Football group for weekend matches",
+  "location": "Central Park"
+}
+
+###
+
+### 6. Create a Match (Replace YOUR_JWT_TOKEN with actual token)
+POST {{baseUrl}}/api/matches/create
+Content-Type: {{contentType}}
+Authorization: Bearer YOUR_JWT_TOKEN
+
+{
+  "title": "Weekend Football Match",
+  "description": "Friendly match in the park",
+  "location": "Central Park Football Field",
+  "matchDate": "2025-08-15T10:00:00",
+  "maxParticipants": 10
+}
+
+###
+
+### 7. Get My Matches (Replace YOUR_JWT_TOKEN with actual token)
+GET {{baseUrl}}/api/matches/my-matches
+Content-Type: {{contentType}}
+Authorization: Bearer YOUR_JWT_TOKEN
+
+###
+
+### 8. Join a Match (Replace MATCH_ID and YOUR_JWT_TOKEN)
+POST {{baseUrl}}/api/matches/MATCH_ID/join
+Content-Type: {{contentType}}
+Authorization: Bearer YOUR_JWT_TOKEN
+
+###
+
+### 9. Get All Matches (Authenticated)
+GET {{baseUrl}}/api/matches/all
+Content-Type: {{contentType}}
+Authorization: Bearer YOUR_JWT_TOKEN
+
+###
