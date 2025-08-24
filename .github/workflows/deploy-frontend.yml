@@ -1,0 +1,34 @@
+name: Deploy Angular Frontend to Azure Storage
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: frontend/football-matchup-frontend
+        run: npm ci
+
+      - name: Build Angular app
+        working-directory: frontend/football-matchup-frontend
+        run: npm run build -- --configuration production
+
+      - name: Upload to Azure Storage Static Website
+        uses: Azure/azure-storage-blob-upload@v1
+        with:
+          source: frontend/football-matchup-frontend/dist/takwira-frontend/browser
+          containerName: '$web'
+          connectionString: DefaultEndpointsProtocol=https;AccountName=${{ secrets.AZURE_STORAGE_ACCOUNT }};AccountKey=${{ secrets.AZURE_STORAGE_KEY }};EndpointSuffix=core.windows.net
