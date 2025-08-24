@@ -1,5 +1,4 @@
 export const environment = {
-  production: false,
-  apiUrl: 'http://localhost:8081/api'
+  production: true,
+  apiUrl: 'https://matchup-backend-nacef-h5duc5chcvdqf8gb.francecentral-01.azurewebsites.net/api'
 };
-
