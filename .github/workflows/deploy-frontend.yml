@@ -27,8 +27,12 @@ jobs:
         run: npm run build -- --configuration production
 
       - name: Upload to Azure Storage Static Website
-        uses: Azure/azure-storage-blob-upload@v1
-        with:
-          source: frontend/football-matchup-frontend/dist/takwira-frontend/browser
-          containerName: '$web'
-          connectionString: DefaultEndpointsProtocol=https;AccountName=${{ secrets.AZURE_STORAGE_ACCOUNT }};AccountKey=${{ secrets.AZURE_STORAGE_KEY }};EndpointSuffix=core.windows.net
+  uses: azure/CLI@v1
+  with:
+    azcliversion: 2.30.0
+    inlineScript: |
+      az storage blob upload-batch \
+        --account-name ${{ secrets.AZURE_STORAGE_ACCOUNT }} \
+        --account-key ${{ secrets.AZURE_STORAGE_KEY }} \
+        --destination \$web \
+        --source frontend/football-matchup-frontend/dist/takwira-frontend/browser
