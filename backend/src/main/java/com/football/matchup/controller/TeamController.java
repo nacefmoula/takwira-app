@@ -17,7 +17,6 @@ import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/teams")
-@CrossOrigin(origins = "*")
 public class TeamController {
     
     @Autowired

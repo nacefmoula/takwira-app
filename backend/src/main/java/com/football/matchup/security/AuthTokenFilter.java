@@ -29,6 +29,15 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
+
+        // --- BEGIN: BYPASS JWT for PUBLIC ENDPOINTS ---
+        String path = request.getServletPath();
+        if ("/api/lineup/suggest".equals(path)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        // --- END: BYPASS ---
+
         try {
             String jwt = parseJwt(request);
             if (jwt != null && jwtUtils.validateJwtToken(jwt)) {

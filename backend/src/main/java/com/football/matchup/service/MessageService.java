@@ -262,6 +262,7 @@ public class MessageService {
                 message.getReadAt(),
                 message.getRelatedMatchId(),
                 message.getRelatedMatchTitle()
+                
         );
     }
 }

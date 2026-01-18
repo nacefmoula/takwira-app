@@ -4,7 +4,10 @@
 		{
 			"label": "Serve Enhanced Angular Frontend",
 			"type": "shell",
-			"command": "ng serve",
+			"command": "npm start",
+			"options": {
+				"cwd": "${workspaceFolder}\\frontend\\football-matchup-frontend"
+			},
 			"group": "build",
 			"isBackground": true,
 			"problemMatcher": [

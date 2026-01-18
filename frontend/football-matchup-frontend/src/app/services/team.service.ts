@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 // Interfaces for Team Management
 export interface TeamMember {
@@ -177,7 +178,7 @@ export interface JoinTeamRequest {
   providedIn: 'root'
 })
 export class TeamService {
-  private apiUrl = 'http://localhost:8081/api/teams';
+  private apiUrl = `${environment.apiUrl}/teams`;
 
   constructor(private http: HttpClient) {}
 
@@ -323,7 +324,7 @@ export class TeamService {
 
   // User search for adding members
   searchUser(username: string): Observable<any> {
-    return this.http.get(`http://localhost:8081/api/user/search?username=${username}`,
-      { headers: this.getAuthHeaders() });
+    const params = new HttpParams().set('username', username);
+    return this.http.get(`${environment.apiUrl}/user/search`, { params, headers: this.getAuthHeaders() });
   }
 }

@@ -19,6 +19,7 @@ import com.football.matchup.repository.UserRepository;
 import com.football.matchup.entity.User;
 
 import java.security.Key;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Optional;
 
@@ -47,7 +48,19 @@ public class JwtUtils {
     }
 
     private Key key() {
-        return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException("JWT secret is not configured. Set jwt.secret or JWT_SECRET.");
+        }
+
+        byte[] keyBytes;
+        try {
+            keyBytes = Decoders.BASE64.decode(jwtSecret);
+        } catch (IllegalArgumentException ex) {
+            // Backwards-compatible behavior for non-Base64 secrets.
+            keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+        }
+
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String getUserNameFromJwtToken(String token) {

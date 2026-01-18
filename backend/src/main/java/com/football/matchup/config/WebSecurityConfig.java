@@ -3,6 +3,7 @@ package com.football.matchup.config;
 import com.football.matchup.security.AuthTokenFilter;
 import com.football.matchup.security.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,6 +22,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Configuration
 @EnableWebSecurity
@@ -28,6 +31,9 @@ import java.util.Arrays;
 public class WebSecurityConfig {
     @Autowired
     UserDetailsServiceImpl userDetailsService;
+
+    @Value("${cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200}")
+    private String corsAllowedOrigins;
 
     @Bean
     public AuthTokenFilter authenticationJwtTokenFilter() {
@@ -62,11 +68,12 @@ public class WebSecurityConfig {
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/api/matches/available").permitAll()
                 .requestMatchers("/api/groups/public").permitAll()
-                .requestMatchers("/api/teams*", "/api/teams/**").permitAll() // Make all team endpoints public, any trailing slash or subpath
-                .requestMatchers("/api/notifications/test/**").permitAll() // Allow test endpoints
-                .requestMatchers("/ws/**", "/ws-native/**").permitAll() // Allow WebSocket endpoints
-                .requestMatchers("/websocket-test.html").permitAll() // Allow test page
-                .requestMatchers("/api/quiz-bot").permitAll() // Allow AI chat bot endpoint
+                .requestMatchers("/api/teams*", "/api/teams/**").permitAll()
+                .requestMatchers("/api/notifications/test/**").permitAll()
+                .requestMatchers("/ws/**", "/ws-native/**").permitAll()
+                .requestMatchers("/websocket-test.html").permitAll()
+                .requestMatchers("/api/quiz-bot").permitAll()
+                .requestMatchers("/api/lineup/suggest").permitAll() // <--- FIX: permitAll for this endpoint
                 .anyRequest().authenticated());
 
         http.authenticationProvider(authenticationProvider());
@@ -82,7 +89,11 @@ public class WebSecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
+        List<String> origins = Arrays.stream(corsAllowedOrigins.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isBlank())
+            .collect(Collectors.toList());
+        configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);

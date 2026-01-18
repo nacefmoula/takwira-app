@@ -1,0 +1,29 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Environment files (keep example)
+.env
+.env.*
+!.env.example
+
+# Java / Maven
+**/target/
+*.class
+*.log
+
+# Node / Angular
+**/node_modules/
+**/dist/
+**/.angular/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/

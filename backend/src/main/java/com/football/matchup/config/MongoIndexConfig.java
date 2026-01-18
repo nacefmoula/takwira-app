@@ -232,11 +232,5 @@ public class MongoIndexConfig {
         matchGroupIndexOps.ensureIndex(new Index()
                 .on("name", Sort.Direction.ASC)
                 .named("name_group_idx"));
-
-        // Compound index for user group queries (creator or member)
-        matchGroupIndexOps.ensureIndex(new Index()
-                .on("creatorId", Sort.Direction.ASC)
-                .on("createdAt", Sort.Direction.DESC)
-                .named("creator_priority_idx"));
     }
 }
