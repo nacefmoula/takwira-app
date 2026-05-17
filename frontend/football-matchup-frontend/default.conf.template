@@ -9,9 +9,10 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
-    # REST API -> Spring Boot backend (docker-compose service name)
+    # REST API -> Spring Boot backend.
+    # BACKEND_URL is injected at container start (docker-compose / Container Apps).
     location /api/ {
-        proxy_pass http://backend:8081;
+        proxy_pass ${BACKEND_URL};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -21,7 +22,7 @@ server {
 
     # WebSocket / SockJS endpoints -> Spring Boot backend
     location ~ ^/(ws|ws-native) {
-        proxy_pass http://backend:8081;
+        proxy_pass ${BACKEND_URL};
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
