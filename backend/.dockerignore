@@ -1,0 +1,10 @@
+target/
+*.log
+.git
+.idea
+*.iml
+.vscode
+api-tests.http
+curl-tests.sh
+*.postman_collection.json
+dependency-list*.txt
