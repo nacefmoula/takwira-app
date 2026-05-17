@@ -1,0 +1,69 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: takwira-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1}).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - takwira
+
+  backend:
+    build:
+      context: ./backend
+    container_name: takwira-backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/football-matchup
+      SPRING_DATA_MONGODB_DATABASE: football-matchup
+      PORT: "8081"
+      CORS_ORIGINS: "http://localhost:8080,http://localhost:4200"
+      JWT_SECRET: "${JWT_SECRET:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}"
+      JWT_EXPIRATION: "${JWT_EXPIRATION:-86400000}"
+      OPENWEATHERMAP_API_KEY: "${OPENWEATHERMAP_API_KEY:-}"
+      FOOTBALL_API_TOKEN: "${FOOTBALL_API_TOKEN:-}"
+      HUGGINGFACE_API_KEY: "${HUGGINGFACE_API_KEY:-}"
+      LOG_LEVEL: INFO
+    ports:
+      - "8081:8081"
+    networks:
+      - takwira
+
+  frontend:
+    build:
+      context: ./frontend/football-matchup-frontend
+    container_name: takwira-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    networks:
+      - takwira
+
+  ai-service:
+    build:
+      context: ./flask-ai-service
+    container_name: takwira-ai
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    networks:
+      - takwira
+
+volumes:
+  mongo-data:
+
+networks:
+  takwira:
+    driver: bridge
