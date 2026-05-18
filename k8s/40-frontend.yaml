@@ -1,0 +1,71 @@
+# Frontend is the only public entrypoint (via Ingress), mirroring the
+# Azure topology. BACKEND_URL uses Kubernetes Service DNS — no Host-header
+# gotcha here (ClusterIP routing is not Host-based), so the same image
+# works unchanged.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: takwira-frontend
+  namespace: takwira
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: takwira-frontend
+  template:
+    metadata:
+      labels:
+        app: takwira-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/nacefmoula/takwira-app-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          env:
+            - name: BACKEND_URL
+              value: "http://takwira-backend:8081"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: takwira-frontend
+  namespace: takwira
+spec:
+  selector:
+    app: takwira-frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: takwira
+  namespace: takwira
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: takwira.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: takwira-frontend
+                port:
+                  number: 80
