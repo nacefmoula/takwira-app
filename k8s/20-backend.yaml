@@ -1,0 +1,74 @@
+# The Mongo connection string lives in a Secret (same principle as the
+# Container Apps secret). For this local cluster it points at the in-cluster
+# Mongo Service; swap the value for a managed-DB URI in real environments.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: takwira-backend
+  namespace: takwira
+type: Opaque
+stringData:
+  mongo-uri: "mongodb://takwira-mongo:27017/football-matchup"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: takwira-backend
+  namespace: takwira
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: takwira-backend
+  template:
+    metadata:
+      labels:
+        app: takwira-backend
+    spec:
+      containers:
+        - name: backend
+          image: ghcr.io/nacefmoula/takwira-app-backend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8081
+          env:
+            - name: SPRING_DATA_MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  name: takwira-backend
+                  key: mongo-uri
+            - name: SPRING_DATA_MONGODB_DATABASE
+              value: football-matchup
+            - name: PORT
+              value: "8081"
+            - name: CORS_ORIGINS
+              value: "http://localhost,http://takwira.localtest.me"
+          readinessProbe:
+            tcpSocket:
+              port: 8081
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            tcpSocket:
+              port: 8081
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: takwira-backend
+  namespace: takwira
+spec:
+  selector:
+    app: takwira-backend
+  ports:
+    - port: 8081
+      targetPort: 8081

@@ -1,0 +1,66 @@
+# Stateful DB isolated from the stateless apps. On kind, the default
+# local-path StorageClass satisfies this PVC. In real prod you'd use a
+# managed database (as the Azure deployment does with Cosmos DB).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: takwira-mongo
+  namespace: takwira
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: takwira-mongo
+  namespace: takwira
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: takwira-mongo
+  template:
+    metadata:
+      labels:
+        app: takwira-mongo
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7
+          ports:
+            - containerPort: 27017
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+          readinessProbe:
+            tcpSocket:
+              port: 27017
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: takwira-mongo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: takwira-mongo
+  namespace: takwira
+spec:
+  selector:
+    app: takwira-mongo
+  ports:
+    - port: 27017
+      targetPort: 27017

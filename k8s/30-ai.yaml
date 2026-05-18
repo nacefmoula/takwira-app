@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: takwira-ai
+  namespace: takwira
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: takwira-ai
+  template:
+    metadata:
+      labels:
+        app: takwira-ai
+    spec:
+      containers:
+        - name: ai
+          image: ghcr.io/nacefmoula/takwira-app-ai-service:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: takwira-ai
+  namespace: takwira
+spec:
+  selector:
+    app: takwira-ai
+  ports:
+    - port: 5000
+      targetPort: 5000
