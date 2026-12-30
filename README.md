@@ -1,158 +1,91 @@
-<div align="center">
+# Takwira
 
-# ⚽ Takwira
+Find players, build teams, organize football matches and chat live. I built it during my internship at 9antra.tn, in summer 2025, and deployed it on Azure.
 
-**A full-stack football match-making platform** — find players, organize matches, build teams, chat in real time, and get AI lineup suggestions.
+![Home page of Takwira, with buttons to find or create a match](docs/home.jpg)
 
-[![CI/CD](https://github.com/nacefmoula/takwira-app/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/nacefmoula/takwira-app/actions/workflows/ci-cd.yml)
-![Angular](https://img.shields.io/badge/Angular-20-DD0031?logo=angular&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
-![Java](https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-ready-326CE5?logo=kubernetes&logoColor=white)
-![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4?logo=microsoftazure&logoColor=white)
+## What it does
 
-</div>
+- **Matches**: create one, join one, see the results.
+- **Teams and groups**: public or by invitation.
+- **Messages**: private and group chat, live over WebSocket.
+- **Quiz bot**: questions about football, answered by a language model.
 
----
-
-## Overview
-
-Takwira is a production-shaped, multi-service web application. It is **containerized**, ships through a **CI/CD pipeline**, and has been deployed and verified end-to-end on **two orchestrators**: Azure Container Apps (cloud) and Kubernetes (via `kind` locally, AKS-ready).
-
-| Tier | Technology | Responsibility |
-|------|-----------|----------------|
-| **Frontend** | Angular 20 · nginx | SPA + reverse proxy; the only public entrypoint |
-| **Backend** | Spring Boot 3.5 · Java 17 | REST API, JWT auth, WebSocket messaging |
-| **AI service** | Flask · gunicorn | Lineup suggestion microservice |
-| **Database** | MongoDB 7 / Azure Cosmos DB | Persistence (managed in the cloud) |
+The lineup suggestion is only a placeholder for now: the service answers with a fixed list.
 
 ## Architecture
 
-```
-                        ┌──────────────────────────────┐
-   Browser ── HTTPS ───▶ │  Frontend  (Angular + nginx) │   ◀── only public surface
-                        │  · serves the SPA            │
-                        │  · reverse-proxies /api, /ws │
-                        └───────────────┬──────────────┘
-                                        │  private network
-                          ┌─────────────┴─────────────┐
-                          ▼                            ▼
-                 ┌───────────────────┐      ┌────────────────────┐
-                 │  Backend (Spring) │      │  AI service (Flask) │   internal-only
-                 │  JWT · WebSocket  │      └────────────────────┘
-                 └─────────┬─────────┘
-                           ▼
-                 ┌───────────────────┐
-                 │  MongoDB          │   stateful, isolated
-                 │  (managed in prod)│
-                 └───────────────────┘
+```mermaid
+flowchart LR
+  user([Browser]) -->|HTTPS| front["Website<br/>Angular and nginx"]
+  subgraph private["Private network"]
+    api["API<br/>Spring Boot"]
+    lineup["Lineup service<br/>Flask"]
+    db[("MongoDB")]
+  end
+  front --> api
+  api --> lineup
+  api --> db
 ```
 
-**Security boundary:** only the frontend is publicly reachable. The backend, AI service, and database run on the private network and are never exposed to the internet — the attack surface is a single endpoint.
+On Azure, only the website can be reached from outside, and Cosmos DB takes the place of MongoDB. The same images run on a laptop, on Kubernetes and on Azure Container Apps; only the settings change.
 
-## Highlights
+## Run it
 
-- 🐳 **One-command local stack** — `docker compose up` brings up all four services with health checks and a persistent volume.
-- 🔄 **CI/CD** — GitHub Actions builds and tests every push, then publishes versioned images to GHCR (tagged with the commit SHA for traceable, rollback-friendly deployments).
-- ☁️ **Cloud deployment** — runs on Azure Container Apps with a managed Cosmos DB, secrets in the platform secret store, and an internal/external ingress split.
-- ☸️ **Kubernetes-native** — declarative manifests (Deployments, Services, Ingress, Secret, PVC) validated on `kind`, ready for AKS.
-- 🔐 **12-factor configuration** — the *same* image runs in local, cloud, and Kubernetes; only environment variables change.
-
-## Quick start (Docker — recommended)
+With Docker:
 
 ```bash
 docker compose up -d --build
 ```
 
-| Service | URL |
-|---------|-----|
-| Web app | http://localhost:8080 |
-| Backend API | http://localhost:8081/api |
-| AI service | http://localhost:5000 |
+The website is on http://localhost:8080 and the API on http://localhost:8081/api. `docker compose down` stops everything; add `-v` to erase the data too.
 
-Stop with `docker compose down` (add `-v` to also drop the MongoDB volume).
-
-### Configuration
-
-The stack runs out of the box with safe defaults. For real secrets, create a git-ignored `.env` next to `docker-compose.yml`:
+The API works without any key. To turn on the weather, the results and the quiz bot, create a `.env` file next to `docker-compose.yml`:
 
 ```env
-JWT_SECRET=<long-random-base64-secret>
+JWT_SECRET=<long random Base64 secret>
 OPENWEATHERMAP_API_KEY=
 FOOTBALL_API_TOKEN=
 HUGGINGFACE_API_KEY=
 ```
 
-## Run locally (development)
+`JWT_SECRET` must be set for anything other than a local trial.
 
-**Prerequisites:** JDK 17+, Maven, Node 20+, a running MongoDB.
+<details>
+<summary>Without Docker, or on Kubernetes</summary>
+
+You need JDK 17, Maven, Node 20 and MongoDB.
 
 ```bash
-# MongoDB (if you don't already have one)
 docker run -d --name takwira-mongo -p 27017:27017 mongo:7
-
-# Backend  → http://localhost:8081
-cd backend && mvn spring-boot:run
-
-# Frontend → http://localhost:4200  (proxies /api → :8081)
-cd frontend/football-matchup-frontend && npm install && npm start
-
-# AI service → http://localhost:5000
-cd flask-ai-service && pip install -r requirements.txt && python app.py
+(cd backend && mvn spring-boot:run)                                          # http://localhost:8081
+(cd frontend/football-matchup-frontend && npm install && npm start)          # http://localhost:4200
+(cd flask-ai-service && pip install -r requirements.txt && python app.py)    # http://localhost:5000
 ```
 
-## Run on Kubernetes
+For a local Kubernetes cluster with `kind`, follow [k8s/README.md](k8s/README.md).
 
-Declarative manifests under [`k8s/`](k8s/), validated locally on `kind` (no cloud cost). See [k8s/README.md](k8s/README.md) for the full walkthrough.
+</details>
 
-```bash
-kind create cluster --name takwira --config kind-config.yaml
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
-kubectl apply -f k8s/
-```
+## Delivery
 
-## API quickstart
+GitHub Actions builds the API and the website on each change, and runs the tests of the website. On `main` it also publishes three images, named after the commit, so that any version can be put back.
 
-```bash
-# Register
-curl -X POST localhost:8081/api/auth/signup -H 'Content-Type: application/json' \
-  -d '{"username":"demo","email":"demo@takwira.tn","password":"Demo1234!","firstName":"Demo","lastName":"User"}'
+## What I learned
 
-# Login → returns a JWT  (note: the endpoint is /signin)
-curl -X POST localhost:8081/api/auth/signin -H 'Content-Type: application/json' \
-  -d '{"username":"demo","password":"Demo1234!"}'
-```
+[INTERVIEW.md](INTERVIEW.md) tells the real problems of the deployment and how I solved them. One example: the API was healthy but every request answered 404, because Azure chooses the application from the `Host` header and nginx was sending the wrong one.
 
-A Postman collection is available at [`backend/Football-Matchup-API.postman_collection.json`](backend/Football-Matchup-API.postman_collection.json).
+## What I would do next
 
-## CI/CD pipeline
+- Tests for the API: today only the website has some.
+- Close the test routes that are still open to everyone.
+- A real lineup suggestion.
 
-[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on every push and pull request:
+## Folders
 
-| Job | What it does |
-|-----|--------------|
-| **backend** | Maven build & test, uploads the jar artifact |
-| **frontend** | `npm ci`, headless unit tests, production build |
-| **docker** | On `main`: builds & pushes all three images to GHCR, tagged `latest` **and** `<commit-sha>` |
-
-The container registry is the handoff point between CI and any orchestrator: CI ends at *"image pushed"*; Docker Compose, Kubernetes, and Azure Container Apps all start at *"image pulled"* — the exact same artifact in every environment.
-
-## Project structure
-
-```
-backend/                     Spring Boot API (Maven)
-frontend/football-matchup-frontend/   Angular 20 SPA + nginx
-flask-ai-service/            Flask lineup microservice
-k8s/                         Kubernetes manifests
-.github/workflows/           CI/CD pipeline
-docker-compose.yml           Local multi-service stack
-kind-config.yaml             Local Kubernetes cluster config
-INTERVIEW.md                 Architecture & engineering deep-dive
-```
-
-## Further reading
-
-- **[INTERVIEW.md](INTERVIEW.md)** — architecture rationale, the deployment story, and the engineering decisions/trade-offs behind it.
-- **[k8s/README.md](k8s/README.md)** — Kubernetes deployment, access, and teardown.
+| Folder | Content |
+|---|---|
+| `backend` | API, with a [Postman collection](backend/Football-Matchup-API.postman_collection.json) |
+| `frontend/football-matchup-frontend` | Website |
+| `flask-ai-service` | Lineup service |
+| `k8s` | Kubernetes files |
